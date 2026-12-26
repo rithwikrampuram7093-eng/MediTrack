@@ -80,6 +80,26 @@ export const authApi = {
       body: payload,
     });
   },
+
+  getCurrentUser() {
+    return request('/api/auth/me', { auth: true });
+  },
+
+  updateProfile(payload) {
+    return request('/api/auth/me', {
+      method: 'PATCH',
+      body: payload,
+      auth: true,
+    });
+  },
+
+  changePassword(payload) {
+    return request('/api/auth/password', {
+      method: 'PATCH',
+      body: payload,
+      auth: true,
+    });
+  },
 };
 
 export const patientApi = {

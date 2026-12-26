@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { patientApi } from '../api/client';
+import { useMemo } from 'react';
 import { Alert } from '../components/Alert';
 import {
   ClipboardIcon,
@@ -10,60 +9,12 @@ import {
   UsersIcon,
 } from '../components/Icons';
 import { Spinner } from '../components/Spinner';
-
-function formatDate(isoString) {
-  if (!isoString) return '—';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
+import { formatDate } from '../utils/formatDate';
+import { usePatients } from '../hooks/usePatients';
 
 export function DashboardPage({ user, onNavigate, onEditPatient }) {
-  const [patients, setPatients] = useState([]);
-  const [loadedAt, setLoadedAt] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const loadPatients = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await patientApi.getAll();
-      setPatients(Array.isArray(data?.patients) ? data.patients : []);
-      setLoadedAt(Date.now());
-    } catch (err) {
-      setError(err.message || 'Unable to load dashboard summary.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    patientApi
-      .getAll()
-      .then((data) => {
-        if (!active) return;
-        setPatients(Array.isArray(data?.patients) ? data.patients : []);
-        setLoadedAt(Date.now());
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err.message || 'Unable to load dashboard summary.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { patients, loadedAt, loading, error, setError, loadPatients } =
+    usePatients();
 
   const stats = useMemo(() => {
     const sevenDaysAgo = loadedAt - 7 * 24 * 60 * 60 * 1000;

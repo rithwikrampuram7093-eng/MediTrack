@@ -5,6 +5,7 @@ import {
   LogoIcon,
   LogoutIcon,
   MenuIcon,
+  UserIcon,
   UserPlusIcon,
   UsersIcon,
 } from './Icons';
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: DashboardIcon },
   { id: 'patients', label: 'Patients', icon: UsersIcon },
   { id: 'add-patient', label: 'Add Patient', icon: UserPlusIcon },
+  { id: 'profile', label: 'My Profile', icon: UserIcon },
 ];
 
 export function Layout({ user, currentRoute, onNavigate, onLogout, children }) {

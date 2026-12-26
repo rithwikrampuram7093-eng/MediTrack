@@ -20,6 +20,7 @@ const connectDB = require('../config/db');
 const User = require('../models/User');
 const Patient = require('../models/Patient');
 const app = require('../server');
+const { authRateLimiter } = require('../middleware/rateLimitMiddleware');
 const connectDBCallsAfterImport = connectDB.mock.calls.length;
 
 const userRecords = [];
@@ -38,7 +39,15 @@ const makeUser = (id, name, email, passwordHash) => ({
   email,
   role: 'patient',
   password: passwordHash,
-  comparePassword: (password) => bcrypt.compare(password, passwordHash),
+  comparePassword(password) {
+    return bcrypt.compare(password, this.password);
+  },
+  async save() {
+    if (!this.password.startsWith('$2')) {
+      this.password = await bcrypt.hash(this.password, 4);
+    }
+    return this;
+  },
 });
 
 const register = (overrides = {}) =>
@@ -68,6 +77,7 @@ const registerSecondUser = async () => {
 };
 
 beforeEach(() => {
+  authRateLimiter.reset();
   userRecords.splice(0, userRecords.length);
   patientRecords.splice(0, patientRecords.length);
   jest.clearAllMocks();
@@ -85,9 +95,22 @@ beforeEach(() => {
   User.findById.mockImplementation((id) => {
     const user = userRecords.find((record) => record._id === String(id));
     const safeUser = user
-      ? { _id: user._id, name: user.name, email: user.email, role: user.role }
+      ? {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          save: async function () {
+            Object.assign(user, { name: this.name, email: this.email });
+            return this;
+          },
+        }
       : null;
-    return { select: jest.fn().mockResolvedValue(safeUser) };
+    return {
+      select: jest.fn((fields) =>
+        Promise.resolve(fields === '+password' ? user : safeUser)
+      ),
+    };
   });
 
   Patient.create.mockImplementation(async (data) => {
@@ -131,6 +154,22 @@ afterAll(() => {
 });
 
 describe('authentication API', () => {
+  test('applies baseline security headers to API responses', async () => {
+    const response = await request(app).get('/');
+
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['x-powered-by']).toBeUndefined();
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
+  test('returns a JSON response for an unmatched route', async () => {
+    const response = await request(app).get('/api/not-a-route');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ message: 'Route not found.' });
+  });
+
   test('validates required registration fields and password length', async () => {
     const missingFields = await request(app)
       .post('/api/auth/register')
@@ -192,6 +231,71 @@ describe('authentication API', () => {
     expect(response.status).toBe(200);
     expect(response.body.token).toEqual(expect.any(String));
     expect(response.body.user.email).toBe('patient@example.com');
+  });
+
+  test('limits repeated authentication requests and returns retry guidance', async () => {
+    let response;
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      response = await request(app).post('/api/auth/login').send({});
+    }
+
+    expect(response.status).toBe(429);
+    expect(response.headers['retry-after']).toBeTruthy();
+  });
+
+  test('supports protected profile reads and updates without allowing role changes', async () => {
+    const registered = await register();
+    const token = registered.body.token;
+    const profile = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    const updated = await request(app)
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Updated Name', role: 'admin' });
+
+    expect(profile.status).toBe(200);
+    expect(profile.body.user.password).toBeUndefined();
+    expect(updated.status).toBe(200);
+    expect(updated.body.user).toMatchObject({
+      name: 'Updated Name',
+      role: 'patient',
+    });
+  });
+
+  test('rejects invalid profile updates without persisting them', async () => {
+    const registered = await register();
+    const response = await request(app)
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${registered.body.token}`)
+      .send({ name: '  ', email: 'not-an-email' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.user).toBeUndefined();
+  });
+
+  test('changes password only after verifying the current password', async () => {
+    const registered = await register();
+    const token = registered.body.token;
+    const wrongCurrentPassword = await request(app)
+      .patch('/api/auth/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'wrong-password', newPassword: 'new-password' });
+    const changed = await request(app)
+      .patch('/api/auth/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'valid-password', newPassword: 'new-password' });
+    const oldLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'patient@example.com', password: 'valid-password' });
+    const newLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'patient@example.com', password: 'new-password' });
+
+    expect(wrongCurrentPassword.status).toBe(401);
+    expect(changed.status).toBe(200);
+    expect(oldLogin.status).toBe(401);
+    expect(newLogin.status).toBe(200);
   });
 });
 

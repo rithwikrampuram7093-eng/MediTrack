@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { patientApi } from '../api/client';
 import { Alert } from '../components/Alert';
 import {
@@ -10,17 +10,8 @@ import {
   UserPlusIcon,
 } from '../components/Icons';
 import { Spinner } from '../components/Spinner';
-
-function formatDate(isoString) {
-  if (!isoString) return '—';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
+import { formatDate } from '../utils/formatDate';
+import { usePatients } from '../hooks/usePatients';
 
 export function PatientListPage({
   flashMessage,
@@ -28,49 +19,13 @@ export function PatientListPage({
   onAddPatient,
   onEditPatient,
 }) {
-  const [patients, setPatients] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { patients, setPatients, loading, error, setError, loadPatients } =
+    usePatients();
   const [success, setSuccess] = useState('');
   const [search, setSearch] = useState('');
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-
-  const loadPatients = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await patientApi.getAll();
-      setPatients(Array.isArray(data?.patients) ? data.patients : []);
-    } catch (err) {
-      setError(err.message || 'Unable to load patients.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    patientApi
-      .getAll()
-      .then((data) => {
-        if (!active) return;
-        setPatients(Array.isArray(data?.patients) ? data.patients : []);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err.message || 'Unable to load patients.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const filteredPatients = useMemo(() => {
     const query = search.trim().toLowerCase();

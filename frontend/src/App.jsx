@@ -5,6 +5,7 @@ import { AddPatientPage } from './pages/AddPatientPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EditPatientPage } from './pages/EditPatientPage';
 import { LoginPage } from './pages/LoginPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { PatientListPage } from './pages/PatientListPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { authStorage } from './utils/storage';
@@ -16,6 +17,7 @@ function parseHashRoute() {
   if (parts[0] === 'login') return { name: 'login', patientId: null };
   if (parts[0] === 'register') return { name: 'register', patientId: null };
   if (parts[0] === 'dashboard') return { name: 'dashboard', patientId: null };
+  if (parts[0] === 'profile') return { name: 'profile', patientId: null };
   if (parts[0] === 'patients') {
     if (parts[1] === 'add') return { name: 'add-patient', patientId: null };
     if (parts[1] === 'edit' && parts[2]) {
@@ -31,6 +33,7 @@ function buildHash(name, patientId) {
   if (name === 'login') return '#/login';
   if (name === 'register') return '#/register';
   if (name === 'dashboard') return '#/dashboard';
+  if (name === 'profile') return '#/profile';
   if (name === 'patients') return '#/patients';
   if (name === 'add-patient') return '#/patients/add';
   if (name === 'edit-patient' && patientId) {
@@ -113,6 +116,11 @@ function App() {
     navigate('dashboard', null, true);
   };
 
+  const handleProfileUpdated = (updatedUser) => {
+    authStorage.saveSession(token, updatedUser);
+    setUser(updatedUser);
+  };
+
   const handleNavigate = (name) => {
     if (name !== 'patients') {
       setFlashMessage('');
@@ -158,6 +166,11 @@ function App() {
 
   let pageContent;
   switch (effectiveRoute.name) {
+    case 'profile':
+      pageContent = (
+        <ProfilePage user={user} onUserUpdated={handleProfileUpdated} />
+      );
+      break;
     case 'patients':
       pageContent = (
         <PatientListPage

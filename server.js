@@ -10,26 +10,44 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const patientRoutes = require('./routes/patientRoutes');
+const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 // Create the Express application
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store',
+  });
+  next();
+});
 
 // Use the PORT from .env, or fall back to 5000
 const PORT = process.env.PORT || 5000;
 
 // Enable CORS for the deployed frontend (CLIENT_URL) or local Vite dev server
-const allowedOrigin = (
-  (process.env.CLIENT_URL || '').trim() || 'http://localhost:5173'
-).replace(/\/+$/, '');
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 app.use(
   cors({
-    origin: allowedOrigin,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
   })
 );
 
 // Allow Express to read JSON data
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Basic test route
 app.get('/', (req, res) => {
@@ -42,6 +60,10 @@ app.get('/', (req, res) => {
 // Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', patientRoutes);
+
+// Keep unmatched routes and unexpected Express errors in the API JSON format.
+app.use(notFound);
+app.use(errorHandler);
 
 // Connect to MongoDB FIRST, then start server
 const startServer = async () => {
