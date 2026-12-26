@@ -6,6 +6,11 @@
 
 > **Scope Note:** Public registration creates **patient** accounts only. Role-specific doctor and admin workflows (including appointment booking and doctor-managed medical records) are not yet implemented; every registered user can manage only their own patient records.
 
+## Live Demo
+
+- **Frontend:** [https://medi-track-six-vert.vercel.app/](https://medi-track-six-vert.vercel.app/)
+- **Backend API:** [https://meditrack-epqy.onrender.com](https://meditrack-epqy.onrender.com) (health-check endpoint)
+
 ---
 
 ## 2. Objectives
@@ -29,7 +34,7 @@
 | bcryptjs | `^3.0.3` | Password salting, hashing, and comparison |
 | jsonwebtoken | `^9.0.3` | JWT signing and verification |
 | dotenv | `^18.0.10` | Loading environment variables from `.env` |
-| cors | `^2.8.6` | Allowing requests from `http://localhost:5173` |
+| cors | `^2.8.6` | CORS configured using the `CLIENT_URL` environment variable for the deployed frontend origin |
 
 *(Root `package.json` also lists `mongodb` `^8.0.0`, though application code uses Mongoose directly.)*
 
@@ -120,7 +125,7 @@ MediTrack/
 - Strict per-user patient record ownership (`createdBy` scoped on all read, update, and delete operations)
 - Full Patient CRUD (`POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id`)
 - Input and schema validation (age range, optional email format/normalization, string field type checks, ObjectId checks, safe `req.body || {}` handling)
-- CORS restricted to `http://localhost:5173`
+- CORS configured using the `CLIENT_URL` environment variable for the deployed frontend origin.
 - MongoDB Atlas connection verified before the Express server starts listening
 
 ### Implemented Frontend Features
