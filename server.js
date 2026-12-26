@@ -1,6 +1,9 @@
 
-// Load environment variables from .env at the very top
-require('dotenv').config();
+const isEntrypoint = require.main === module;
+
+if (isEntrypoint) {
+  require('dotenv').config();
+}
 
 const express = require('express');
 const cors = require('cors');
@@ -54,4 +57,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (isEntrypoint) {
+  startServer();
+}
+
+module.exports = app;

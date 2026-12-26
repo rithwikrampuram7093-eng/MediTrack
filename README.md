@@ -77,6 +77,8 @@ MediTrack/
 │   └── recordRoutes.js            # Placeholder (future module)
 ├── scripts/
 │   └── createAdmin.js             # Placeholder (future module)
+├── tests/
+│   └── api.test.js                # Jest/Supertest API tests with safe model mocks
 ├── frontend/
 │   ├── public/
 │   │   └── favicon.svg            # App favicon
@@ -195,7 +197,7 @@ Every patient record belongs strictly to the user who created it:
 ## 9. MongoDB Database Connection
 
 - Database connection logic is isolated in `config/db.js`.
-- `server.js` loads `.env` at line 1 via `require('dotenv').config()` before calling `connectDB()`.
+- `server.js` loads `.env` via `require('dotenv').config()` and connects to MongoDB only when run directly; importing the Express app for tests does not load `.env` or start the database connection.
 - `connectDB()` verifies `process.env.MONGO_URI` exists, connects via `await mongoose.connect(mongoURI)`, logs the connected host and database name on success (never the URI or password), and prints common MongoDB Atlas troubleshooting checks on failure.
 - `startServer()` calls `await connectDB()` **before** `app.listen(PORT, ...)`, exiting with status `1` if the database connection fails.
 
@@ -243,6 +245,14 @@ JWT_SECRET=
 3. **Configure environment variables:**
    Create `.env` in the root `MediTrack/` folder and set `PORT`, `MONGO_URI`, and `JWT_SECRET` (see Section 10).
 
+### Run backend tests
+
+From the root `MediTrack/` folder, run:
+```powershell
+npm test
+```
+Jest and Supertest exercise the API using mocked user and patient models. Tests do not load `.env` or connect to MongoDB, so no Atlas credentials or test database are needed.
+
 ---
 
 ## 12. How to Run Backend and Frontend
@@ -275,7 +285,7 @@ npm run build    # Create production bundle in frontend/dist/
 npm run preview  # Preview the production build locally
 ```
 
-*(Root `package.json` currently has no lint script and only the default placeholder `test` script.)*
+*(The root `package.json` provides `npm test` for backend API tests; it currently has no lint script.)*
 
 ---
 
@@ -352,4 +362,4 @@ The project folder includes placeholder files reserved for upcoming milestones:
 - **Appointment Scheduling Module:** Implement `models/Appointment.js`, `controllers/appointmentController.js`, and `routes/appointmentRoutes.js`.
 - **Medical Records Module:** Implement `models/MedicalRecord.js`, `controllers/recordController.js`, and `routes/recordRoutes.js`.
 - **Centralized Error Handling:** Implement `middleware/errorMiddleware.js` for consistent JSON `404` and error responses in `server.js`.
-- **Security & Tooling Hardening:** Migrate JWT storage to HttpOnly `Secure` `SameSite` cookies, add rate limiting on `/api/auth/*` and `helmet`, configure `CORS` origin via environment variable, add a backend `"dev": "node --watch server.js"` script, add automated API tests, and remove unused `cors` from `frontend/package.json`.
+- **Security & Tooling Hardening:** Migrate JWT storage to HttpOnly `Secure` `SameSite` cookies, add rate limiting on `/api/auth/*` and `helmet`, configure `CORS` origin via environment variable, add a backend `"dev": "node --watch server.js"` script, and remove unused `cors` from `frontend/package.json`.
