@@ -58,6 +58,27 @@ export function UserIcon({ className = 'icon' }) {
   );
 }
 
+export function DoctorIcon({ className = 'icon' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 3v5a4 4 0 0 0 8 0V3" />
+      <path d="M6 3H4M14 3h2" />
+      <path d="M10 12v2a4 4 0 0 0 8 0v-1" />
+      <circle cx="18" cy="11" r="2" />
+      <path d="M18 17a3 3 0 1 0 3 3" />
+    </svg>
+  );
+}
+
+export function BuildingIcon({ className = 'icon' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 21h18M5 21V5l7-3 7 3v16" />
+      <path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4" />
+    </svg>
+  );
+}
+
 export function LogoutIcon({ className = 'icon' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

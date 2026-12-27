@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   CloseIcon,
+  BuildingIcon,
   DashboardIcon,
+  DoctorIcon,
   LogoIcon,
   LogoutIcon,
   MenuIcon,
@@ -14,11 +16,20 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: DashboardIcon },
   { id: 'patients', label: 'Patients', icon: UsersIcon },
   { id: 'add-patient', label: 'Add Patient', icon: UserPlusIcon },
+  { id: 'doctors', label: 'Doctors', icon: DoctorIcon },
   { id: 'profile', label: 'My Profile', icon: UserIcon },
 ];
 
 export function Layout({ user, currentRoute, onNavigate, onLogout, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navItems =
+    user?.role === 'admin'
+      ? [
+          ...NAV_ITEMS.slice(0, 3),
+          { id: 'departments', label: 'Departments', icon: BuildingIcon },
+          ...NAV_ITEMS.slice(3),
+        ]
+      : NAV_ITEMS;
 
   const handleNav = (route) => {
     setMenuOpen(false);
@@ -26,7 +37,11 @@ export function Layout({ user, currentRoute, onNavigate, onLogout, children }) {
   };
 
   const activeNav =
-    currentRoute === 'edit-patient' ? 'patients' : currentRoute;
+    currentRoute === 'edit-patient'
+      ? 'patients'
+      : currentRoute.startsWith('doctor-')
+        ? 'doctors'
+        : currentRoute;
 
   const initials = (user?.name || 'U')
     .split(/\s+/)
@@ -71,7 +86,7 @@ export function Layout({ user, currentRoute, onNavigate, onLogout, children }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Primary navigation">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+          {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"

@@ -17,6 +17,17 @@ export class ApiError extends Error {
   }
 }
 
+function queryString(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  }
+  const encoded = query.toString();
+  return encoded ? `?${encoded}` : '';
+}
+
 async function request(path, { method = 'GET', body, auth = false } = {}) {
   const headers = {};
 
@@ -129,6 +140,72 @@ export const patientApi = {
 
   remove(id) {
     return request(`/api/patients/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+};
+
+export const doctorApi = {
+  getAll(params = {}) {
+    return request(`/api/doctors${queryString(params)}`, { auth: true });
+  },
+
+  getById(id) {
+    return request(`/api/doctors/${encodeURIComponent(id)}`, { auth: true });
+  },
+
+  create(payload) {
+    return request('/api/doctors', { method: 'POST', body: payload, auth: true });
+  },
+
+  update(id, payload) {
+    return request(`/api/doctors/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+      auth: true,
+    });
+  },
+
+  setActive(id, isActive) {
+    return request(`/api/doctors/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: { isActive },
+      auth: true,
+    });
+  },
+};
+
+export const departmentApi = {
+  getAll(params = {}) {
+    return request(`/api/departments${queryString(params)}`, { auth: true });
+  },
+
+  getById(id, params = {}) {
+    return request(
+      `/api/departments/${encodeURIComponent(id)}${queryString(params)}`,
+      { auth: true }
+    );
+  },
+
+  create(payload) {
+    return request('/api/departments', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    });
+  },
+
+  update(id, payload) {
+    return request(`/api/departments/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+      auth: true,
+    });
+  },
+
+  remove(id) {
+    return request(`/api/departments/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       auth: true,
     });

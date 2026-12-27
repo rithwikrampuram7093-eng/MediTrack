@@ -876,6 +876,50 @@ textarea {
   font-weight: 500;
 }
 
+.filter-input {
+  min-width: 150px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.filter-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-active {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.status-inactive {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
 /* Data Table */
 .table-wrap {
   width: 100%;
@@ -984,6 +1028,67 @@ textarea {
   margin-top: 12px;
   padding-top: 0;
   border-top: none;
+}
+
+.doctor-form {
+  max-width: 900px;
+}
+
+.doctor-account-note {
+  margin-top: 20px;
+}
+
+.availability-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.availability-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) repeat(2, minmax(110px, 0.7fr)) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.availability-row input,
+.availability-row select {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.department-doctors {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.assigned-doctor-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.assigned-doctor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.assigned-doctor:hover {
+  border-color: var(--primary);
+  background: var(--surface-subtle);
 }
 
 /* Empty State */
@@ -1160,5 +1265,18 @@ textarea {
   .form-card,
   .section-card {
     padding: 16px;
+  }
+
+  .doctor-filters > * {
+    min-width: 100%;
+    max-width: none;
+  }
+
+  .availability-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .availability-row select {
+    grid-column: 1 / -1;
   }
 }

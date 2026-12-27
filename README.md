@@ -1,6 +1,6 @@
 # MediTrack
 
-MediTrack is a React and Express application for patient account authentication and patient record management. Users register or log in, then create, view, update, and delete records they own. The backend uses MongoDB through Mongoose and checks record ownership on every patient operation.
+MediTrack is a React and Express healthcare management application with patient account authentication, owner-scoped patient records, and role-protected doctor and department directories. The backend uses MongoDB through Mongoose.
 
 ## Implemented scope
 
@@ -10,10 +10,14 @@ MediTrack is a React and Express application for patient account authentication 
 - Server-defined `admin`, `doctor`, `patient`, and `receptionist` roles; public signup cannot choose a privileged role.
 - Authentication endpoint throttling and baseline API security headers.
 - JWT protected, owner scoped patient CRUD.
+- Admin-managed doctor profiles with specialization, qualifications, experience, department, fee, contact details, availability, filtering, pagination, and deactivation.
+- Department CRUD for admins, department assignment through doctor profile edits, and paginated doctor lists within each department.
+- Role-scoped doctor access: patients see active doctors, doctors see their own linked profile, and receptionists/admins can browse profiles.
 - Responsive React pages for authentication, dashboard, patient search, and patient forms.
+- Responsive doctor directory/detail/editor and admin department management screens.
 - Jest and Supertest API tests using mocked database models.
 
-Doctor, appointment, medical-record, and their related route/controller/model files remain placeholders. No doctor, appointment, or record endpoints are mounted. Role-specific management workflows, forgot/reset password, dashboard analytics, notifications, reports, and document uploads are not implemented yet. The `authorizeRoles()` middleware is available for future protected routes but no role-specific module routes currently use it.
+Appointments, medical records, prescriptions, and their related modules remain placeholders and are not implemented in this increment. Forgot/reset password, dashboard analytics, notifications, reports, and document uploads also remain incomplete. Doctor profiles do not create login accounts; an existing Doctor account with the same email is linked automatically. Doctor accounts must be provisioned separately, and role promotion is not available through public registration or profile APIs.
 
 ## Technologies
 
@@ -31,10 +35,10 @@ Doctor, appointment, medical-record, and their related route/controller/model fi
 ```text
 MediTrack/
 ├── config/                 # MongoDB connection
-├── controllers/            # Auth and patient request handlers
+├── controllers/            # Auth, patient, doctor, and department handlers
 ├── middleware/             # JWT authorization, auth throttling, and Express error responses
-├── models/                 # Mongoose User and Patient models; future placeholders
-├── routes/                 # Mounted auth and patient routes; future placeholders
+├── models/                 # Mongoose User, Patient, Doctor, and Department models
+├── routes/                 # Auth, patient, doctor, and department REST endpoints
 ├── scripts/                # Future admin setup placeholder
 ├── tests/                  # Jest/Supertest API tests
 ├── docs/learning/          # Four beginner learning guides
@@ -44,7 +48,7 @@ MediTrack/
 │       ├── api/            # Fetch client and endpoint functions
 │       ├── components/     # Shared React UI components
 │       ├── hooks/          # Shared data loading hooks
-│       ├── pages/          # Login, registration, dashboard, patient pages
+│       ├── pages/          # Auth, dashboard, patient, doctor, and department pages
 │       └── utils/          # Browser storage and formatting helpers
 ├── .env.example            # Backend variable names and safe placeholders
 ├── package.json            # Backend scripts and dependencies
@@ -107,6 +111,16 @@ Local base URL: `http://localhost:5000`.
 | `GET` | `/api/auth/me` | Bearer JWT | Read the authenticated user's public profile |
 | `PATCH` | `/api/auth/me` | Bearer JWT | Update the authenticated user's name and/or email |
 | `PATCH` | `/api/auth/password` | Bearer JWT | Change password after verifying the current password |
+| `GET` | `/api/doctors` | Bearer JWT | Search/filter and paginate doctors within the caller's role scope |
+| `GET` | `/api/doctors/:id` | Bearer JWT | Read a permitted doctor profile |
+| `POST` | `/api/doctors` | Admin | Create a doctor profile; links an existing Doctor account matching the email |
+| `PATCH` | `/api/doctors/:id` | Admin | Update profile and assign its department |
+| `PATCH` | `/api/doctors/:id/status` | Admin | Activate/deactivate a doctor profile |
+| `GET` | `/api/departments` | Bearer JWT | Search/filter and paginate departments with visible doctor counts |
+| `GET` | `/api/departments/:id` | Bearer JWT | Read a department and paginated doctors assigned to it |
+| `POST` | `/api/departments` | Admin | Create a department |
+| `PATCH` | `/api/departments/:id` | Admin | Update department name or description |
+| `DELETE` | `/api/departments/:id` | Admin | Delete a department only when no doctor profile references it |
 | `POST` | `/api/patients` | Bearer JWT | Create an owned patient record |
 | `GET` | `/api/patients` | Bearer JWT | List records owned by the user |
 | `GET` | `/api/patients/:id` | Bearer JWT | Read one owned record |
@@ -116,6 +130,15 @@ Local base URL: `http://localhost:5000`.
 Registration accepts `{ "name": "...", "email": "...", "password": "..." }`. Login accepts `{ "email": "...", "password": "..." }`. Successful auth returns `{ message, token, user: { id, name, email, role } }`.
 
 Patient create/update fields are `patientName`, `age`, `gender`, `phone`, `email`, `address`, and `medicalHistory`. Name and age are required when creating a record. List returns `{ count, patients }`; a single-record operation returns `{ patient }`, with a `message` on create, update, and delete. Existing controller validation and response formats are described in the code and exercised by API tests.
+
+Doctor create fields are `name`, `email`, `specialization`, `qualifications` (string array), `experience`, `department` (Department ObjectId), `consultationFee`, `phone`, and `availability` (`[{ day, startTime, endTime }]`, 24-hour local clinic time). Doctor list accepts `search`, `specialization`, `department`, `active`, `page`, and `limit` query parameters. Department list accepts `search`, `page`, and `limit`. Limits are capped at 100. Doctor writes are Admin-only; departments may be read by all authenticated roles but only Admins can create, edit, or delete them. Department deletion returns `409` while any doctor profile, including an inactive one, still references it; reassign those profiles first.
+
+| Role | Doctor profiles | Departments |
+| --- | --- | --- |
+| Admin | Create, list, read, edit, activate/deactivate | Create, list, read, edit, delete when unused |
+| Receptionist | List/read profiles, including inactive profiles | List/read |
+| Doctor | Read own linked profile only | List/read |
+| Patient | List/read active profiles only | List/read |
 
 ## Authentication and ownership flow
 

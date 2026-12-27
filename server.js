@@ -10,6 +10,8 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const patientRoutes = require('./routes/patientRoutes');
+const doctorRoutes = require('./routes/doctorRoutes');
+const departmentRoutes = require('./routes/departmentRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 // Create the Express application
@@ -60,6 +62,8 @@ app.get('/', (req, res) => {
 // Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', patientRoutes);
+app.use('/api/doctors', doctorRoutes);
+app.use('/api/departments', departmentRoutes);
 
 // Keep unmatched routes and unexpected Express errors in the API JSON format.
 app.use(notFound);
